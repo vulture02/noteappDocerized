@@ -12,33 +12,55 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 const __dirname = path.resolve();
 
-// ✅ CORS FIRST (always enabled)
+/* ================================
+   ✅ CORS CONFIG (FIXED)
+   ================================ */
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: [
+      "http://localhost:5173",
+      "https://noteappdocerized2.onrender.com",
+    ],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.options("*", cors());
 
+/* ================================
+   MIDDLEWARE
+   ================================ */
 app.use(express.json());
 
-// ✅ Apply rate limiter ONLY to API routes
+// Apply rate limiter only to API routes
 app.use("/api", ratelimiter);
 
+/* ================================
+   ROUTES
+   ================================ */
 app.use("/api/notes", notesRoutes);
 
+/* ================================
+   PRODUCTION: SERVE FRONTEND
+   ================================ */
 if (process.env.NODE_ENV === "production") {
   app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
   app.get("*", (req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
+    res.sendFile(
+      path.join(__dirname, "../frontend", "dist", "index.html")
+    );
   });
 }
 
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+/* ================================
+   START SERVER
+   ================================ */
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`✅ Server running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("❌ Database connection failed:", err);
   });
-});
